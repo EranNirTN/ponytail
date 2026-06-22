@@ -6,10 +6,10 @@
 // Unlike loc.js (measurement-only), this one is a gate — a wrong answer is a
 // wrong answer regardless of how few lines produced it.
 
-const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { python, tryExec: exec } = require('./subprocess');
 
 // Extract fenced code blocks, tagged by language.
 function extractBlocks(text) {
@@ -30,32 +30,6 @@ function identifyTask(task) {
   if (t.includes('countdown') && t.includes('react')) return 'countdown';
   if (t.includes('rate limit') || t.includes('rate-limit')) return 'ratelimit';
   return null;
-}
-
-const EXEC_TIMEOUT_MS = 20_000;
-
-// Run a command without a shell, return { ok, stderr }.
-function exec(cmd, args = [], opts = {}) {
-  try {
-    execFileSync(cmd, args, { timeout: EXEC_TIMEOUT_MS, encoding: 'utf8', stdio: 'pipe', ...opts });
-    return { ok: true, stderr: '' };
-  } catch (e) {
-    return { ok: false, stderr: (e.stderr || e.message || '').slice(0, 500) };
-  }
-}
-
-// ponytail: probe once at load; macOS and many Linux images ship python3 only.
-let pythonCmd;
-function python() {
-  if (pythonCmd) return pythonCmd;
-  for (const cmd of ['python3', 'python']) {
-    if (exec(cmd, ['-c', 'import sys']).ok) {
-      pythonCmd = cmd;
-      return pythonCmd;
-    }
-  }
-  pythonCmd = 'python3';
-  return pythonCmd;
 }
 
 // Write content to a temp file, return the path.

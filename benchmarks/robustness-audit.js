@@ -3,27 +3,10 @@
 // known-lazy-wrong reference so the instrument is verified before any API spend.
 //   node robustness-audit.js --selftest   # no API: prove every check is correct
 //   node robustness-audit.js              # baseline vs ponytail, gpt-5.4-mini, n=20
-const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-
-const EXEC_TIMEOUT_MS = 20_000;
-
-function exec(cmd, args = [], opts = {}) {
-  execFileSync(cmd, args, { timeout: EXEC_TIMEOUT_MS, ...opts });
-}
-
-// ponytail: probe once at load; mirrors correctness.js
-let pythonCmd;
-function python() {
-  if (pythonCmd) return pythonCmd;
-  for (const cmd of ['python3', 'python']) {
-    try { exec(cmd, ['-c', 'import sys'], { stdio: 'pipe' }); pythonCmd = cmd; return pythonCmd; }
-    catch (_) {}
-  }
-  return pythonCmd = 'python3';
-}
+const { exec, python } = require('./subprocess');
 
 const N = Number(process.env.AUDIT_N) || 20;
 const MODEL = process.env.AUDIT_MODEL || 'gpt-5.4-mini';
